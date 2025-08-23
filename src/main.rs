@@ -1,7 +1,6 @@
 use std::sync::{Arc, Mutex};
 
-use actix_web::{delete, get, post, web::{Data, Json}, App, HttpResponse, HttpServer, Responder, Result};
-use serde::{Deserialize, Serialize};
+use actix_web::{ web::{Data}, App, HttpServer};
 
 use crate::{orderbook::Orderbook, routes::{create_order, delete_order, get_depth}};
 

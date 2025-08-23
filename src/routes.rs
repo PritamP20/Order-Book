@@ -1,7 +1,7 @@
 use std::sync::{Arc, Mutex};
 use actix_web::{delete,  get, post, web::{Data, Json}, HttpResponse, Responder};
 
-use crate::{input::CreateOrderInput, orderbook::{self, Orderbook}};
+use crate::{input::CreateOrderInput, orderbook::{ Orderbook}};
 
 #[get("/depth")]
 pub async fn get_depth(orderbook: Data<Arc<Mutex<Orderbook>>>)->impl Responder{
