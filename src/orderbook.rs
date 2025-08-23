@@ -43,6 +43,7 @@ impl Orderbook{
 impl Orderbook{
     pub fn create_order(&mut self, order: CreateOrderInput){
         let order_id = self.order_id_index.to_string();
+        let order_id_clone = order_id.clone();
         self.order_id_index +=1;
         match order.side {
             Side::Buy=>{
@@ -50,7 +51,7 @@ impl Orderbook{
                     price: order.price,
                     quantity: order.quantity,
                     side: order.side,
-                    user_id: order.user_id,
+                    user_id: order.user_id.to_string(),
                     order_id: order_id,
                     filled_quantity: 0.0
                 };
@@ -61,13 +62,22 @@ impl Orderbook{
                     price: order.price,
                     quantity: order.quantity,
                     side: order.side,
-                    user_id: order.user_id,
+                    user_id: order.user_id.to_string(),
                     order_id: order_id,
                     filled_quantity: 0.0
                 };
                 self.asks.entry(order.price.to_string()).or_insert(Vec::new()).push(open_order);
             }
         }
+        let open_order = OpenOrder{
+                    price: order.price,
+                    quantity: order.quantity,
+                    side: order.side,
+                    user_id: order.user_id.to_string(),
+                    order_id: order_id_clone,
+                    filled_quantity: 0.0
+                };
+        self.match_orders(open_order);
     }
 
     pub fn delete_order(&mut self, order: DeleteOrder){
