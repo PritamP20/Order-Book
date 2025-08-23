@@ -17,7 +17,7 @@ async fn main() -> std::io::Result<()> {
 
     HttpServer::new(move || {
         App::new()
-        .app_data(Data::new(orderbook.clone()))
+            .app_data(Data::new(orderbook.clone()))
             .service(create_order)
             .service(delete_order)
             .service(get_depth)

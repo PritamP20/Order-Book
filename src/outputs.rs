@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 
+use crate::orderbook::OpenOrder;
+
 #[derive(Serialize, Deserialize, Debug)]
 pub struct CreateOrderResponse {
     pub order_id: String,
@@ -21,4 +23,9 @@ pub struct Depth{
     pub bids: Vec<(u32, u32)>,
     pub asks: Vec<(u32, u32)>,
     pub lastUpdated: String
+}
+
+#[derive(Serialize)]
+pub struct MatchOrders {
+    pub trades: Vec<OpenOrder>,
 }

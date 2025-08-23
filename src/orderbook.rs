@@ -1,9 +1,8 @@
-use std::collections::{HashMap};
+use std::collections::{BTreeMap, HashMap};
 use serde::{Deserialize, Serialize};
-use crate::input::{CreateOrderInput, DeleteOrder, Side};
+use crate::{input::{CreateOrderInput, DeleteOrder, Side}, outputs::MatchOrders};
 
-
-#[derive(Clone)]
+#[derive(Clone, Deserialize, Serialize)]
 pub struct OpenOrder{
     pub price: f64,
     pub quantity: f64,
@@ -14,8 +13,8 @@ pub struct OpenOrder{
 }
 
 pub struct Orderbook{
-    pub bids: HashMap<String, Vec<OpenOrder>>,
-    pub asks: HashMap<String, Vec<OpenOrder>>,
+    pub bids: BTreeMap<String, Vec<OpenOrder>>,
+    pub asks: BTreeMap<String, Vec<OpenOrder>>,
     pub order_id_index: u64
 }
 
@@ -34,8 +33,8 @@ pub struct DepthResponse{
 impl Orderbook{
     pub fn default()->Self{
         Self{
-            bids: HashMap::new(),
-            asks: HashMap::new(),
+            bids: BTreeMap::new(),
+            asks: BTreeMap::new(),
             order_id_index: 0
         }
     }
@@ -107,5 +106,101 @@ impl Orderbook{
             asks.push(Depth {price: price.parse().unwrap(), quantity: orders.iter().map(|o| o.quantity).sum()});
         }
         DepthResponse { bids, asks }
+    }
+
+    
+}
+
+impl Orderbook {
+    pub fn match_orders(&mut self, mut incoming: OpenOrder) -> MatchOrders {
+        let mut trades: Vec<OpenOrder> = Vec::new();
+
+        match incoming.side {
+            Side::Buy => {
+                while incoming.quantity > 0.0 {
+                    if let Some((price, orders)) = self.asks.iter_mut().next() {
+                        let ask_price: f64 = price.parse().unwrap();
+                        if incoming.price >= ask_price {
+                            if let Some(mut best_ask) = orders.first_mut() {
+                                let trade_qty = incoming.quantity.min(best_ask.quantity);
+
+                                // Reduce quantities
+                                incoming.quantity -= trade_qty;
+                                best_ask.quantity -= trade_qty;
+
+                                // Store matched trade
+                                trades.push(OpenOrder {
+                                    price: ask_price,
+                                    quantity: trade_qty,
+                                    side: Side::Sell,
+                                    user_id: best_ask.user_id.clone(),
+                                    order_id: best_ask.order_id.clone(),
+                                    filled_quantity: trade_qty,
+                                });
+
+                                // Remove fully filled ask
+                                if best_ask.quantity <= 0.0 {
+                                    orders.remove(0);
+                                }
+                            }
+                        } else {
+                            break; // No match
+                        }
+                    } else {
+                        break; // No asks
+                    }
+                }
+
+                // Add leftover to bids if not filled
+                if incoming.quantity > 0.0 {
+                    self.bids
+                        .entry(incoming.price.to_string())
+                        .or_insert(Vec::new())
+                        .push(incoming);
+                }
+            }
+
+            Side::Sell => {
+                while incoming.quantity > 0.0 {
+                    if let Some((price, orders)) = self.bids.iter_mut().rev().next() {
+                        let bid_price: f64 = price.parse().unwrap();
+                        if bid_price >= incoming.price {
+                            if let Some(mut best_bid) = orders.first_mut() {
+                                let trade_qty = incoming.quantity.min(best_bid.quantity);
+
+                                incoming.quantity -= trade_qty;
+                                best_bid.quantity -= trade_qty;
+
+                                trades.push(OpenOrder {
+                                    price: bid_price,
+                                    quantity: trade_qty,
+                                    side: Side::Buy,
+                                    user_id: best_bid.user_id.clone(),
+                                    order_id: best_bid.order_id.clone(),
+                                    filled_quantity: trade_qty,
+                                });
+
+                                if best_bid.quantity <= 0.0 {
+                                    orders.remove(0);
+                                }
+                            }
+                        } else {
+                            break; // No match
+                        }
+                    } else {
+                        break; // No bids
+                    }
+                }
+
+                if incoming.quantity > 0.0 {
+                    self.asks
+                        .entry(incoming.price.to_string())
+                        .or_insert(Vec::new())
+                        .push(incoming);
+                }
+            }
+        }
+
+        MatchOrders { trades }
     }
 }

@@ -1,4 +1,4 @@
-use serde::{Deserialize};
+use serde::{Deserialize, Serialize};
 
 #[derive(Deserialize, Debug)]
 pub struct CreateOrderInput {
@@ -8,7 +8,7 @@ pub struct CreateOrderInput {
     pub side: Side,
 }
 
-#[derive(Deserialize, Debug, PartialEq, Clone)]
+#[derive(Deserialize, Debug, PartialEq, Clone, Serialize)]
 pub enum Side {
     Buy,
     Sell,
