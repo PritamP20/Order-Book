@@ -25,6 +25,7 @@ pub struct Depth{
     pub quantity: f64
 }
 
+#[derive(Serialize)]
 pub struct DepthResponse{
     pub bids: Vec<Depth>,
     pub asks: Vec<Depth>
