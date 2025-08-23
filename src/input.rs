@@ -2,13 +2,13 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Deserialize, Debug)]
 pub struct CreateOrderInput {
-    pub price: u32,
-    pub quantity: u32,
-    pub user_id: u32,
+    pub price: f64,
+    pub quantity: f64,
+    pub user_id: String,
     pub side: Side,
 }
 
-#[derive(Deserialize, Debug, PartialEq)]
+#[derive(Deserialize, Debug, PartialEq, Clone)]
 pub enum Side {
     Buy,
     Sell,
